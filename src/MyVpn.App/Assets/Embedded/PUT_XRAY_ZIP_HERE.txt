@@ -1,0 +1,1 @@
+Place official Xray-windows-64.zip here and rename it to xray.zip before publish.\n

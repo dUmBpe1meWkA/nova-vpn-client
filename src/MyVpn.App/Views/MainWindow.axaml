@@ -1,0 +1,685 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+        xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+        xmlns:vm="using:MyVpn.App.ViewModels"
+        xmlns:views="using:MyVpn.App.Views"
+        x:Class="MyVpn.App.Views.MainWindow"
+        x:Name="Root"
+        x:DataType="vm:MainWindowViewModel"
+        Width="1280"
+        Height="720"
+        MinWidth="1000"
+        MinHeight="640"
+        Background="#080B18"
+        Foreground="#EEF3FF"
+        FontFamily="Segoe UI"
+        Icon="/Assets/app.ico"
+        SystemDecorations="Full"
+        ExtendClientAreaToDecorationsHint="False"
+        Title="NovaVPN"
+        mc:Ignorable="d">
+
+  <Window.Resources>
+    <views:LatencyBrushConverter x:Key="LatencyBrush"/>
+    <views:FlagVisualConverter x:Key="FlagVisual"/>
+    <views:ModeSwitchBrushConverter x:Key="ModeSwitchBrush"/>
+    <StreamGeometry x:Key="SettingsIcon">M10,1 L11.4,3.4 L14.1,3.9 L14.4,6.7 L16.5,8.5 L15.2,11 L16.1,13.7 L13.6,15.1 L11.1,13.9 L8.5,14.8 L6.8,12.6 L4,12.3 L3.4,9.6 L1.4,7.7 L2.7,5.2 L1.9,2.6 L4.4,1.2 L6.9,2.3 Z M9,6.2 A2.8,2.8 0 1 0 9,11.8 A2.8,2.8 0 0 0 9,6.2</StreamGeometry>
+    <StreamGeometry x:Key="NotificationsIcon">M9,16 C10.2,16 11,15.2 11,14 L7,14 C7,15.2 7.8,16 9,16 M4,12.5 L14,12.5 L12.6,10.8 L12.6,7.4 C12.6,5.1 11.1,3.2 9,2.7 L9,1.4 L8,1.4 L8,2.7 C5.9,3.2 4.4,5.1 4.4,7.4 L4.4,10.8 Z</StreamGeometry>
+    <StreamGeometry x:Key="FilterIcon">M2,3 L16,3 L10.5,9.3 L10.5,15 L7.5,16.5 L7.5,9.3 Z</StreamGeometry>
+  </Window.Resources>
+
+  <Window.Styles>
+    <Style Selector="TextBlock.muted">
+      <Setter Property="Foreground" Value="#96A0C2"/>
+      <Setter Property="FontSize" Value="12"/>
+    </Style>
+    <Style Selector="TextBlock.label">
+      <Setter Property="Foreground" Value="#AAB5DA"/>
+      <Setter Property="FontSize" Value="12"/>
+    </Style>
+    <Style Selector="Border.card">
+      <Setter Property="Background" Value="#11182D"/>
+      <Setter Property="BorderBrush" Value="#26385F"/>
+      <Setter Property="BorderThickness" Value="1"/>
+      <Setter Property="CornerRadius" Value="14"/>
+    </Style>
+    <Style Selector="Border.glass">
+      <Setter Property="Background">
+        <Setter.Value>
+          <LinearGradientBrush StartPoint="0,0" EndPoint="1,1">
+            <GradientStop Color="#151B35" Offset="0"/>
+            <GradientStop Color="#0E1428" Offset="1"/>
+          </LinearGradientBrush>
+        </Setter.Value>
+      </Setter>
+      <Setter Property="BorderBrush" Value="#635FFF"/>
+      <Setter Property="BorderThickness" Value="1"/>
+      <Setter Property="CornerRadius" Value="14"/>
+      <Setter Property="BoxShadow" Value="0 0 28 0 #17114D"/>
+    </Style>
+    <Style Selector="Button">
+      <Setter Property="CornerRadius" Value="12"/>
+      <Setter Property="Padding" Value="12,8"/>
+      <Setter Property="BorderThickness" Value="1"/>
+      <Setter Property="Background" Value="#11182D"/>
+      <Setter Property="BorderBrush" Value="#2A3D70"/>
+      <Setter Property="Foreground" Value="#E8EDFF"/>
+    </Style>
+    <Style Selector="Button:pointerover">
+      <Setter Property="Background" Value="#18213D"/>
+      <Setter Property="BorderBrush" Value="#5265A0"/>
+    </Style>
+    <Style Selector="Button.primary">
+      <Setter Property="Background">
+        <Setter.Value>
+          <LinearGradientBrush StartPoint="0,0" EndPoint="1,0">
+            <GradientStop Color="#8B55FF" Offset="0"/>
+            <GradientStop Color="#4E75FF" Offset="1"/>
+          </LinearGradientBrush>
+        </Setter.Value>
+      </Setter>
+      <Setter Property="BorderBrush" Value="#9B83FF"/>
+      <Setter Property="FontWeight" Value="SemiBold"/>
+    </Style>
+    <Style Selector="Button.icon">
+      <Setter Property="Width" Value="34"/>
+      <Setter Property="Height" Value="34"/>
+      <Setter Property="Padding" Value="0"/>
+      <Setter Property="HorizontalContentAlignment" Value="Center"/>
+      <Setter Property="VerticalContentAlignment" Value="Center"/>
+    </Style>
+    <Style Selector="Button.toolbarButton">
+      <Setter Property="Width" Value="36"/>
+      <Setter Property="Height" Value="36"/>
+      <Setter Property="MinWidth" Value="36"/>
+      <Setter Property="MinHeight" Value="36"/>
+      <Setter Property="Padding" Value="0"/>
+      <Setter Property="CornerRadius" Value="10"/>
+      <Setter Property="Background" Value="#11182D"/>
+      <Setter Property="BorderBrush" Value="#2A3D70"/>
+      <Setter Property="BorderThickness" Value="1"/>
+      <Setter Property="Foreground" Value="#E8EDFF"/>
+      <Setter Property="HorizontalContentAlignment" Value="Center"/>
+      <Setter Property="VerticalContentAlignment" Value="Center"/>
+    </Style>
+    <Style Selector="Button.toolbarButton:pointerover">
+      <Setter Property="Background" Value="#18213D"/>
+      <Setter Property="BorderBrush" Value="#5265A0"/>
+    </Style>
+    <Style Selector="Button.toolbarButton PathIcon">
+      <Setter Property="Width" Value="16"/>
+      <Setter Property="Height" Value="16"/>
+      <Setter Property="HorizontalAlignment" Value="Center"/>
+      <Setter Property="VerticalAlignment" Value="Center"/>
+    </Style>
+    <Style Selector="Button.modeOption">
+      <Setter Property="Height" Value="38"/>
+      <Setter Property="MinWidth" Value="96"/>
+      <Setter Property="Padding" Value="18,0"/>
+      <Setter Property="CornerRadius" Value="16"/>
+      <Setter Property="BorderThickness" Value="1"/>
+      <Setter Property="FontSize" Value="14"/>
+      <Setter Property="FontWeight" Value="SemiBold"/>
+      <Setter Property="HorizontalContentAlignment" Value="Center"/>
+      <Setter Property="VerticalContentAlignment" Value="Center"/>
+    </Style>
+    <Style Selector="Border.modeSwitch">
+      <Setter Property="Background" Value="#0F1526"/>
+      <Setter Property="BorderBrush" Value="#2A3D70"/>
+      <Setter Property="BorderThickness" Value="1"/>
+      <Setter Property="CornerRadius" Value="20"/>
+      <Setter Property="Padding" Value="5"/>
+    </Style>
+    <Style Selector="TextBox">
+      <Setter Property="Background" Value="#0B1121"/>
+      <Setter Property="Foreground" Value="#F3F6FF"/>
+      <Setter Property="BorderBrush" Value="#273A68"/>
+      <Setter Property="BorderThickness" Value="1"/>
+      <Setter Property="Padding" Value="12,8"/>
+      <Setter Property="CornerRadius" Value="12"/>
+      <Setter Property="MinHeight" Value="38"/>
+    </Style>
+    <Style Selector="ListBox.nav">
+      <Setter Property="Background" Value="Transparent"/>
+      <Setter Property="BorderThickness" Value="0"/>
+    </Style>
+    <Style Selector="ListBox.nav ListBoxItem">
+      <Setter Property="Padding" Value="12,10"/>
+      <Setter Property="Margin" Value="0,0,0,8"/>
+      <Setter Property="CornerRadius" Value="12"/>
+      <Setter Property="Foreground" Value="#B8C3EA"/>
+    </Style>
+    <Style Selector="ListBox.nav ListBoxItem:selected">
+      <Setter Property="Background" Value="#222A60"/>
+      <Setter Property="BorderBrush" Value="#7467FF"/>
+      <Setter Property="BorderThickness" Value="1"/>
+      <Setter Property="Foreground" Value="#FFFFFF"/>
+    </Style>
+    <Style Selector="ListBox.servers">
+      <Setter Property="Background" Value="Transparent"/>
+      <Setter Property="BorderThickness" Value="0"/>
+      <Setter Property="Padding" Value="0"/>
+    </Style>
+    <Style Selector="ListBox.servers ListBoxItem">
+      <Setter Property="Background" Value="#101629"/>
+      <Setter Property="BorderBrush" Value="#223152"/>
+      <Setter Property="BorderThickness" Value="1"/>
+      <Setter Property="CornerRadius" Value="12"/>
+      <Setter Property="Margin" Value="0,0,0,8"/>
+      <Setter Property="Padding" Value="0"/>
+      <Setter Property="MinHeight" Value="58"/>
+    </Style>
+    <Style Selector="ListBox.servers ListBoxItem:selected">
+      <Setter Property="Background" Value="#2A2C69"/>
+      <Setter Property="BorderBrush" Value="#806EFF"/>
+    </Style>
+    <Style Selector="ProgressBar.usage /template/ Border#PART_Track">
+      <Setter Property="Background" Value="#30354B"/>
+      <Setter Property="CornerRadius" Value="999"/>
+      <Setter Property="Height" Value="8"/>
+    </Style>
+    <Style Selector="ProgressBar.usage /template/ Border#PART_Indicator">
+      <Setter Property="Background" Value="#7467FF"/>
+      <Setter Property="CornerRadius" Value="999"/>
+    </Style>
+  </Window.Styles>
+
+  <Border Margin="8" Background="#080B18" BorderBrush="#17284D" BorderThickness="1" CornerRadius="18" ClipToBounds="True">
+    <Grid ColumnDefinitions="160,0.9*,1.6*">
+      <Border Background="#090E1C" BorderBrush="#17284D" BorderThickness="0,0,1,0">
+        <Grid RowDefinitions="Auto,*,Auto" Margin="14,20,14,16">
+          <StackPanel Spacing="8" HorizontalAlignment="Center">
+            <Border Width="72" Height="62" CornerRadius="20" Background="#10162C" BoxShadow="0 0 34 0 #5B55FF">
+              <TextBlock Text="N" FontSize="48" FontWeight="Bold" Foreground="#7467FF" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+            </Border>
+            <TextBlock Text="NovaVPN" FontSize="18" FontWeight="Bold" HorizontalAlignment="Center"/>
+          </StackPanel>
+
+          <ListBox Grid.Row="1"
+                   Classes="nav"
+                   ItemsSource="{Binding Pages}"
+                   SelectedItem="{Binding SelectedPage}"
+                   Margin="0,32,0,0"/>
+
+          <Border Grid.Row="2" Classes="card" Padding="12">
+            <StackPanel Spacing="4">
+              <TextBlock Text="{Binding SystemProtectionTitle}" FontWeight="SemiBold" FontSize="12"/>
+              <TextBlock Text="{Binding SystemProtectionSubtitle}" Classes="muted" TextWrapping="Wrap"/>
+            </StackPanel>
+          </Border>
+        </Grid>
+      </Border>
+
+      <Border Grid.Column="1" MinWidth="340" Background="#0D1022" BorderBrush="#17284D" BorderThickness="0,0,1,0" Padding="18">
+        <Grid RowDefinitions="Auto,Auto,Auto,Auto,*" RowSpacing="12">
+          <Border Classes="glass" Padding="16">
+            <Grid>
+              <Grid ColumnDefinitions="Auto,*,Auto" RowDefinitions="Auto,Auto" ColumnSpacing="12" RowSpacing="10">
+                <Border Width="42" Height="42" CornerRadius="14" Background="#283176">
+                  <TextBlock Text="VIP" FontSize="12" FontWeight="Bold" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                </Border>
+                <StackPanel Grid.Column="1" Spacing="3">
+                  <TextBlock Text="{Binding SubscriptionName}" FontSize="15" FontWeight="SemiBold" TextTrimming="CharacterEllipsis"/>
+                  <TextBlock Text="{Binding SubscriptionExpiry}" Classes="muted"/>
+                </StackPanel>
+                <StackPanel Grid.Column="2" Spacing="4" HorizontalAlignment="Right">
+                  <Border Background="#173B25" CornerRadius="999" Padding="8,2" HorizontalAlignment="Right">
+                    <TextBlock Text="{Binding SubscriptionStatus}" Foreground="#8CF0AE" FontWeight="Bold" FontSize="11"/>
+                  </Border>
+                  <TextBlock Text="{Binding TrafficPercentText}" FontSize="12" HorizontalAlignment="Right"/>
+                </StackPanel>
+                <Grid Grid.Row="1" Grid.ColumnSpan="3" RowDefinitions="Auto,Auto" RowSpacing="8">
+                  <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+                    <TextBlock Text="Traffic Usage" Classes="label"/>
+                    <TextBlock Grid.Column="1" Text="{Binding TrafficText}" FontSize="12"/>
+                  </Grid>
+                  <ProgressBar Grid.Row="1" Classes="usage" Minimum="0" Maximum="1" Value="{Binding TrafficProgress}" Height="8" HorizontalAlignment="Stretch"/>
+                </Grid>
+              </Grid>
+            </Grid>
+          </Border>
+
+          <Grid Grid.Row="1" ColumnDefinitions="*,Auto,Auto" ColumnSpacing="8">
+            <TextBox Watermark="Paste connection key, link, or raw config..." Text="{Binding RawLink, UpdateSourceTrigger=PropertyChanged}"/>
+            <Button Grid.Column="1" Classes="primary" Content="Add" Command="{Binding ImportCommand}" MinWidth="64"/>
+            <Button Grid.Column="2" Content="Delete" Command="{Binding DeleteSelectedProfileCommand}" MinWidth="74"/>
+          </Grid>
+
+          <Grid Grid.Row="2" ColumnDefinitions="*,Auto" ColumnSpacing="8">
+            <TextBox Watermark="Search servers..." Text="{Binding SearchText, UpdateSourceTrigger=PropertyChanged}"/>
+            <Button Grid.Column="1" Classes="icon" Command="{Binding ToggleFilterPanelCommand}">
+              <PathIcon Data="{StaticResource FilterIcon}" Width="16" Height="16" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+            </Button>
+          </Grid>
+
+          <Border Grid.Row="3" Classes="card" Padding="10" IsVisible="{Binding IsFilterPanelOpen}">
+            <StackPanel Orientation="Horizontal" Spacing="8">
+              <Button Content="All" Command="{Binding SetFilterCommand}" CommandParameter="All"/>
+              <Button Content="Favorites" Command="{Binding SetFilterCommand}" CommandParameter="Favorites"/>
+              <Button Content="Low latency" Command="{Binding SetFilterCommand}" CommandParameter="Low latency"/>
+              <TextBlock Text="{Binding FilterMode}" Classes="muted" VerticalAlignment="Center"/>
+            </StackPanel>
+          </Border>
+
+          <ListBox Grid.Row="4"
+                   Classes="servers"
+                   ItemsSource="{Binding ServerItems}"
+                   SelectedItem="{Binding SelectedServer}">
+            <ListBox.ItemTemplate>
+              <DataTemplate x:DataType="vm:ServerListItemViewModel">
+                <Grid ColumnDefinitions="Auto,*,Auto,Auto" ColumnSpacing="10" Margin="10,8">
+                  <ContentControl Width="32" Height="32" Content="{Binding Flag, Converter={StaticResource FlagVisual}}" VerticalAlignment="Center"/>
+                  <StackPanel Grid.Column="1" Spacing="2" VerticalAlignment="Center">
+                    <TextBlock Text="{Binding Title}" FontWeight="SemiBold" FontSize="13" TextWrapping="Wrap"/>
+                    <TextBlock Text="{Binding ProtocolText}" Classes="muted"/>
+                  </StackPanel>
+                  <TextBlock Grid.Column="2" Text="{Binding LatencyText}" Foreground="{Binding LatencyMs, Converter={StaticResource LatencyBrush}}" FontWeight="SemiBold" FontSize="12" VerticalAlignment="Center"/>
+                  <Button Grid.Column="3"
+                          Classes="icon"
+                          Content="{Binding FavoriteGlyph}"
+                          Command="{Binding #Root.DataContext.ToggleFavoriteCommand}"
+                          CommandParameter="{Binding}"
+                          VerticalAlignment="Center"/>
+                </Grid>
+              </DataTemplate>
+            </ListBox.ItemTemplate>
+          </ListBox>
+        </Grid>
+      </Border>
+
+      <Border Grid.Column="2" Background="#080B18">
+        <Grid Margin="22" RowDefinitions="Auto,*">
+          <DockPanel Margin="0,0,0,12" LastChildFill="True">
+            <StackPanel DockPanel.Dock="Right"
+                        Orientation="Horizontal"
+                        Spacing="8"
+                        HorizontalAlignment="Right"
+                        VerticalAlignment="Top">
+              <Button Classes="toolbarButton" Command="{Binding OpenSettingsCommand}">
+                <PathIcon Data="{StaticResource SettingsIcon}"/>
+              </Button>
+              <Button Classes="toolbarButton" Command="{Binding ToggleNotificationsCommand}">
+                <PathIcon Data="{StaticResource NotificationsIcon}"/>
+              </Button>
+            </StackPanel>
+            <StackPanel Margin="0,0,16,0">
+              <TextBlock Text="{Binding SelectedPage}" FontSize="20" FontWeight="SemiBold"/>
+              <TextBlock Text="{Binding StatusText}" Classes="muted" TextWrapping="Wrap"/>
+            </StackPanel>
+          </DockPanel>
+
+          <Border Grid.Row="1" Classes="card" Padding="12" HorizontalAlignment="Right" VerticalAlignment="Top" Width="330" ZIndex="9" IsVisible="{Binding IsNotificationsOpen}">
+            <StackPanel Spacing="8">
+              <TextBlock Text="Notifications" FontWeight="SemiBold"/>
+              <TextBlock Text="{Binding NotificationSummary}" TextWrapping="Wrap" Classes="muted"/>
+            </StackPanel>
+          </Border>
+
+          <ScrollViewer Grid.Row="1" HorizontalScrollBarVisibility="Disabled">
+            <Grid HorizontalAlignment="Stretch">
+              <StackPanel IsVisible="{Binding IsHomePage}" Spacing="12" HorizontalAlignment="Stretch" MaxWidth="760">
+                <Grid Width="188" Height="188" HorizontalAlignment="Center" Margin="0,12,0,0">
+                  <Border Width="188" Height="188" CornerRadius="94" Background="#111736" BoxShadow="0 0 70 0 #20208A"/>
+                  <Border Width="158" Height="158" CornerRadius="79" BorderBrush="#7467FF" BorderThickness="4" Background="#121734" HorizontalAlignment="Center" VerticalAlignment="Center" BoxShadow="0 0 40 0 #6A3CFF"/>
+                  <Button Width="118" Height="118" CornerRadius="59" Background="#101631" BorderBrush="#2A3261" BorderThickness="1" Command="{Binding PowerToggleCommand}" HorizontalAlignment="Center" VerticalAlignment="Center">
+                    <TextBlock Text="⏻" FontSize="56" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                  </Button>
+                </Grid>
+
+                <TextBlock Text="{Binding CentralStatusTitle}" FontSize="18" FontWeight="Bold" HorizontalAlignment="Center"/>
+                <TextBlock Text="{Binding CentralStatusSubtitle}" Classes="muted" TextAlignment="Center" HorizontalAlignment="Center" TextWrapping="Wrap"/>
+
+                <Border Classes="card" Padding="14" HorizontalAlignment="Stretch" MaxWidth="430">
+                  <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="12">
+                    <ContentControl Width="34" Height="34" Content="{Binding SelectedServerFlag, Converter={StaticResource FlagVisual}}" VerticalAlignment="Center"/>
+                    <StackPanel Grid.Column="1" Spacing="2">
+                      <TextBlock Text="{Binding SelectedServerTitle}" FontWeight="SemiBold" TextWrapping="Wrap"/>
+                      <TextBlock Text="{Binding SelectedServerSubtitle}" Classes="muted"/>
+                    </StackPanel>
+                    <StackPanel Grid.Column="2" Spacing="2" HorizontalAlignment="Right">
+                      <TextBlock Text="{Binding SelectedServerLatency}" Foreground="{Binding SelectedServerLatencyMs, Converter={StaticResource LatencyBrush}}" FontWeight="SemiBold"/>
+                      <TextBlock Text="{Binding SelectedServerSignalBars}" Classes="muted"/>
+                    </StackPanel>
+                  </Grid>
+                </Border>
+
+                <Button Classes="primary" Command="{Binding RunPingTestCommand}" HorizontalAlignment="Stretch" MaxWidth="430">
+                  <TextBlock Text="Ping Test" HorizontalAlignment="Center" FontWeight="SemiBold"/>
+                </Button>
+
+                <Border Classes="modeSwitch" Width="250">
+                  <Grid ColumnDefinitions="*,*" ColumnSpacing="8">
+                    <Button Grid.Column="0"
+                            Classes="modeOption"
+                            Content="Proxy"
+                            Command="{Binding ChangeConnectionModeCommand}"
+                            CommandParameter="Proxy"
+                            Background="{Binding SelectedConnectionMode, Converter={StaticResource ModeSwitchBrush}, ConverterParameter=Proxy:Background}"
+                            BorderBrush="{Binding SelectedConnectionMode, Converter={StaticResource ModeSwitchBrush}, ConverterParameter=Proxy:Border}"
+                            Foreground="{Binding SelectedConnectionMode, Converter={StaticResource ModeSwitchBrush}, ConverterParameter=Proxy:Foreground}"/>
+                    <Button Grid.Column="1"
+                            Classes="modeOption"
+                            Content="TUN"
+                            Command="{Binding ChangeConnectionModeCommand}"
+                            CommandParameter="Tun"
+                            Background="{Binding SelectedConnectionMode, Converter={StaticResource ModeSwitchBrush}, ConverterParameter=Tun:Background}"
+                            BorderBrush="{Binding SelectedConnectionMode, Converter={StaticResource ModeSwitchBrush}, ConverterParameter=Tun:Border}"
+                            Foreground="{Binding SelectedConnectionMode, Converter={StaticResource ModeSwitchBrush}, ConverterParameter=Tun:Foreground}"/>
+                  </Grid>
+                </Border>
+
+                <Grid ColumnDefinitions="*,*,*,*" ColumnSpacing="10" HorizontalAlignment="Stretch">
+                  <Border Classes="card" Padding="12">
+                    <StackPanel Spacing="3">
+                      <TextBlock Text="Status" Classes="label"/>
+                      <TextBlock Text="{Binding StatusChipLine}" FontWeight="SemiBold"/>
+                    </StackPanel>
+                  </Border>
+                  <Border Grid.Column="1" Classes="card" Padding="12">
+                    <StackPanel Spacing="3">
+                      <TextBlock Text="IP Address" Classes="label"/>
+                      <TextBlock Text="{Binding IpAddressLine}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis"/>
+                    </StackPanel>
+                  </Border>
+                  <Border Grid.Column="2" Classes="card" Padding="12">
+                    <StackPanel Spacing="3">
+                      <TextBlock Text="Protocol" Classes="label"/>
+                      <TextBlock Text="{Binding ProtocolLine}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis"/>
+                    </StackPanel>
+                  </Border>
+                  <Border Grid.Column="3" Classes="card" Padding="12">
+                    <StackPanel Spacing="3">
+                      <TextBlock Text="AdBlock" Classes="label"/>
+                      <TextBlock Text="{Binding AdBlockLine}" Foreground="#69ED8F" FontWeight="SemiBold"/>
+                    </StackPanel>
+                  </Border>
+                </Grid>
+
+                <Expander IsExpanded="{Binding IsRuntimeExpanded}" Background="#0F1526" BorderBrush="#26375E" BorderThickness="1" CornerRadius="12" HorizontalAlignment="Stretch">
+                  <Expander.Header>
+                    <Grid ColumnDefinitions="*,Auto" Margin="12,8">
+                      <TextBlock Text="Runtime" FontWeight="SemiBold"/>
+                      <TextBlock Grid.Column="1" Text="{Binding RuntimeLine}" Classes="muted"/>
+                    </Grid>
+                  </Expander.Header>
+                  <Grid Margin="14,0,14,14" ColumnDefinitions="140,*" RowDefinitions="Auto,Auto,Auto" RowSpacing="8">
+                    <TextBlock Text="Mode" Classes="label"/>
+                    <TextBlock Grid.Column="1" Text="{Binding ModeLabel}"/>
+                    <TextBlock Grid.Row="1" Text="Proxy" Classes="label"/>
+                    <TextBlock Grid.Row="1" Grid.Column="1" Text="{Binding ProxyModeLine}" TextWrapping="Wrap"/>
+                    <TextBlock Grid.Row="2" Text="Endpoints" Classes="label"/>
+                    <TextBlock Grid.Row="2" Grid.Column="1" Text="{Binding RuntimeEndpointsLine}" TextWrapping="Wrap"/>
+                  </Grid>
+                </Expander>
+
+                <Expander IsExpanded="{Binding IsLogExpanded}" Background="#0F1526" BorderBrush="#26375E" BorderThickness="1" CornerRadius="12" HorizontalAlignment="Stretch">
+                  <Expander.Header>
+                    <Grid ColumnDefinitions="*,Auto" Margin="12,8">
+                      <TextBlock Text="Logs" FontWeight="SemiBold"/>
+                      <TextBlock Grid.Column="1" Text="{Binding LogsLine}" Classes="muted"/>
+                    </Grid>
+                  </Expander.Header>
+                  <StackPanel Margin="14,0,14,14" Spacing="8">
+                    <Button Content="Clear logs" Command="{Binding ClearLogCommand}" HorizontalAlignment="Right"/>
+                    <TextBox Text="{Binding LogText}" IsReadOnly="True" AcceptsReturn="True" Height="130" TextWrapping="Wrap" FontFamily="Cascadia Code,Consolas"/>
+                  </StackPanel>
+                </Expander>
+
+                <Expander IsExpanded="{Binding IsConfigExpanded}" Background="#0F1526" BorderBrush="#26375E" BorderThickness="1" CornerRadius="12" HorizontalAlignment="Stretch">
+                  <Expander.Header>
+                    <Grid ColumnDefinitions="*,Auto" Margin="12,8">
+                      <TextBlock Text="Config" FontWeight="SemiBold"/>
+                      <TextBlock Grid.Column="1" Text="{Binding ConfigLine}" Foreground="#69ED8F"/>
+                    </Grid>
+                  </Expander.Header>
+                  <StackPanel Margin="14,0,14,14" Spacing="8">
+                    <TextBlock Text="{Binding ConfigValidationLine}" Classes="muted" TextWrapping="Wrap"/>
+                    <TextBox Text="{Binding GeneratedConfig}" IsReadOnly="True" AcceptsReturn="True" Height="190" TextWrapping="Wrap" FontFamily="Cascadia Code,Consolas"/>
+                  </StackPanel>
+                </Expander>
+              </StackPanel>
+
+              <StackPanel IsVisible="{Binding IsServersPage}" Spacing="12">
+                <TextBlock Text="All servers" FontSize="18" FontWeight="SemiBold"/>
+                <TextBlock Text="Use the search and filters on the left. Selecting a row changes the active server." Classes="muted"/>
+                <Button Classes="primary" Content="Ping visible servers" Command="{Binding PingAllCommand}" HorizontalAlignment="Left"/>
+              </StackPanel>
+
+              <StackPanel IsVisible="{Binding IsFavoritesPage}" Spacing="12">
+                <TextBlock Text="Favorites" FontSize="18" FontWeight="SemiBold"/>
+                <TextBlock Text="Favorite toggles are persisted in local settings." Classes="muted"/>
+                <Button Classes="primary" Content="Ping favorites" Command="{Binding PingAllCommand}" HorizontalAlignment="Left"/>
+              </StackPanel>
+
+              <StackPanel IsVisible="{Binding IsHistoryPage}" Spacing="10">
+                <TextBlock Text="Connection history" FontSize="18" FontWeight="SemiBold"/>
+                <ItemsControl ItemsSource="{Binding HistoryItems}">
+                  <ItemsControl.ItemTemplate>
+                    <DataTemplate>
+                      <Border Classes="card" Padding="12" Margin="0,0,0,8">
+                        <Grid ColumnDefinitions="Auto,*,Auto" RowDefinitions="Auto,Auto" ColumnSpacing="10" RowSpacing="4">
+                          <ContentControl Grid.RowSpan="2" Width="32" Height="32" Content="{Binding Flag, Converter={StaticResource FlagVisual}}" VerticalAlignment="Center"/>
+                          <TextBlock Grid.Column="1" Text="{Binding ServerName}" FontWeight="SemiBold"/>
+                          <TextBlock Grid.Column="2" Text="{Binding Result}" Foreground="#69ED8F"/>
+                          <TextBlock Grid.Row="1" Grid.Column="1" Text="{Binding Endpoint}" Classes="muted"/>
+                          <TextBlock Grid.Row="1" Grid.Column="2" Text="{Binding DurationText}" Classes="muted"/>
+                        </Grid>
+                      </Border>
+                    </DataTemplate>
+                  </ItemsControl.ItemTemplate>
+                </ItemsControl>
+              </StackPanel>
+
+              <StackPanel IsVisible="{Binding IsSpeedTestPage}" Spacing="12">
+                <TextBlock Text="Speed Test" FontSize="18" FontWeight="SemiBold"/>
+                <Border Classes="card" Padding="14">
+                  <StackPanel Spacing="8">
+                    <TextBlock Text="{Binding SelectedServerTitle}" FontWeight="SemiBold"/>
+                    <TextBlock Text="{Binding SelectedServerLatency}" Foreground="{Binding SelectedServerLatencyMs, Converter={StaticResource LatencyBrush}}"/>
+                    <Button Classes="primary" Content="Run selected ping test" Command="{Binding RunPingTestCommand}" HorizontalAlignment="Left"/>
+                    <Button Content="Run ping test for visible servers" Command="{Binding PingAllCommand}" HorizontalAlignment="Left"/>
+                  </StackPanel>
+                </Border>
+              </StackPanel>
+
+              <StackPanel IsVisible="{Binding IsAddConnectionPage}" Spacing="12" MaxWidth="760">
+                <TextBlock Text="Add connection" FontSize="18" FontWeight="SemiBold"/>
+                <TextBlock Text="Import VPN and proxy profiles from links, raw configs, manual server details, or local config files." Classes="muted" TextWrapping="Wrap"/>
+
+                <Border Classes="card" Padding="14">
+                  <StackPanel Spacing="10">
+                    <TextBlock Text="Paste connection key" FontWeight="SemiBold"/>
+                    <TextBlock Text="Supports vless://, vmess://, trojan://, ss://, WireGuard text, OpenVPN text, JSON, and multiple links split by line." Classes="muted" TextWrapping="Wrap"/>
+                    <TextBox Text="{Binding RawLink, UpdateSourceTrigger=PropertyChanged}"
+                             Watermark="Paste connection key or config link"
+                             AcceptsReturn="True"
+                             TextWrapping="Wrap"
+                             MinHeight="120"
+                             HorizontalAlignment="Stretch"/>
+                    <Button Classes="primary"
+                            Content="Import pasted profile"
+                            Command="{Binding ImportCommand}"
+                            HorizontalAlignment="Left"/>
+                  </StackPanel>
+                </Border>
+
+                <Grid ColumnDefinitions="*,*" ColumnSpacing="12">
+                  <Border Classes="card" Padding="14">
+                    <StackPanel Spacing="10">
+                      <TextBlock Text="Add by IP and password" FontWeight="SemiBold"/>
+                      <TextBlock Text="Create a stored profile from server address, port, and protocol credentials." Classes="muted" TextWrapping="Wrap"/>
+
+                      <Grid ColumnDefinitions="*,*" RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto,Auto" ColumnSpacing="10" RowSpacing="8">
+                        <TextBox Grid.ColumnSpan="2" Watermark="Connection name" Text="{Binding ManualConnectionName, UpdateSourceTrigger=PropertyChanged}"/>
+                        <ComboBox Grid.Row="1"
+                                  Grid.ColumnSpan="2"
+                                  ItemsSource="{Binding ProtocolTypes}"
+                                  SelectedItem="{Binding ManualProtocolType}"
+                                  HorizontalAlignment="Stretch"/>
+                        <TextBox Grid.Row="2" Watermark="Host / IP address" Text="{Binding ManualHost, UpdateSourceTrigger=PropertyChanged}"/>
+                        <TextBox Grid.Row="2" Grid.Column="1" Watermark="Port" Text="{Binding ManualPort, UpdateSourceTrigger=PropertyChanged}"/>
+                        <TextBox Grid.Row="3" Watermark="Username (optional)" Text="{Binding ManualUsername, UpdateSourceTrigger=PropertyChanged}"/>
+                        <TextBox Grid.Row="3" Grid.Column="1" Watermark="Password / key" Text="{Binding ManualPassword, UpdateSourceTrigger=PropertyChanged}"/>
+                        <TextBox Grid.Row="4" Watermark="UUID (VLESS/VMess)" Text="{Binding ManualUuid, UpdateSourceTrigger=PropertyChanged}"/>
+                        <TextBox Grid.Row="4" Grid.Column="1" Watermark="SNI (optional)" Text="{Binding ManualSni, UpdateSourceTrigger=PropertyChanged}"/>
+                        <TextBox Grid.Row="5" Watermark="Transport" Text="{Binding ManualTransport, UpdateSourceTrigger=PropertyChanged}"/>
+                        <TextBox Grid.Row="5" Grid.Column="1" Watermark="Security" Text="{Binding ManualSecurity, UpdateSourceTrigger=PropertyChanged}"/>
+                        <TextBox Grid.Row="6" Watermark="Country code (DE, NL, US)" Text="{Binding ManualCountryCode, UpdateSourceTrigger=PropertyChanged}"/>
+                        <TextBox Grid.Row="6" Grid.Column="1" Watermark="City" Text="{Binding ManualCity, UpdateSourceTrigger=PropertyChanged}"/>
+                      </Grid>
+
+                      <Button Classes="primary"
+                              Content="Save manual connection"
+                              Command="{Binding ImportManualConnectionCommand}"
+                              HorizontalAlignment="Left"/>
+                    </StackPanel>
+                  </Border>
+
+                  <StackPanel Grid.Column="1" Spacing="12">
+                    <Border Classes="card" Padding="14">
+                      <StackPanel Spacing="10">
+                        <TextBlock Text="Connection config file" FontWeight="SemiBold"/>
+                        <TextBlock Text="Import .json, .conf, .ovpn, or .txt files. WireGuard and OpenVPN configs are stored as raw configs." Classes="muted" TextWrapping="Wrap"/>
+                        <Button Classes="primary"
+                                Content="Choose config file"
+                                Command="{Binding ImportFileCommand}"
+                                HorizontalAlignment="Left"/>
+                      </StackPanel>
+                    </Border>
+
+                    <Border Classes="card" Padding="14">
+                      <StackPanel Spacing="8">
+                        <TextBlock Text="Built-in servers" FontWeight="SemiBold"/>
+                        <TextBlock Text="Predefined NovaVPN profiles remain available in the server list and share the same profile model, favorites, flags, ping, and connection flow." Classes="muted" TextWrapping="Wrap"/>
+                        <Button Content="Show built-in servers"
+                                Command="{Binding SelectPageCommand}"
+                                CommandParameter="Servers"
+                                HorizontalAlignment="Left"/>
+                      </StackPanel>
+                    </Border>
+                  </StackPanel>
+                </Grid>
+              </StackPanel>
+
+              <StackPanel IsVisible="{Binding IsSettingsPage}" Spacing="12" MaxWidth="860">
+                <TextBlock Text="Settings" FontSize="18" FontWeight="SemiBold"/>
+                <Border Classes="card" Padding="14">
+                  <Grid ColumnDefinitions="190,*" RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto,Auto" RowSpacing="12">
+                    <TextBlock Text="Theme / Accent" Classes="label"/>
+                    <TextBlock Grid.Column="1" Text="{Binding ThemeLine}"/>
+                    <TextBlock Grid.Row="1" Text="Connection mode" Classes="label"/>
+                    <StackPanel Grid.Row="1" Grid.Column="1" Orientation="Horizontal" Spacing="8">
+                      <Border Classes="modeSwitch">
+                        <Grid ColumnDefinitions="*,*" ColumnSpacing="8">
+                          <Button Grid.Column="0"
+                                  Classes="modeOption"
+                                  Content="Proxy"
+                                  Command="{Binding ChangeConnectionModeCommand}"
+                                  CommandParameter="Proxy"
+                                  Background="{Binding SelectedConnectionMode, Converter={StaticResource ModeSwitchBrush}, ConverterParameter=Proxy:Background}"
+                                  BorderBrush="{Binding SelectedConnectionMode, Converter={StaticResource ModeSwitchBrush}, ConverterParameter=Proxy:Border}"
+                                  Foreground="{Binding SelectedConnectionMode, Converter={StaticResource ModeSwitchBrush}, ConverterParameter=Proxy:Foreground}"/>
+                          <Button Grid.Column="1"
+                                  Classes="modeOption"
+                                  Content="TUN"
+                                  Command="{Binding ChangeConnectionModeCommand}"
+                                  CommandParameter="Tun"
+                                  Background="{Binding SelectedConnectionMode, Converter={StaticResource ModeSwitchBrush}, ConverterParameter=Tun:Background}"
+                                  BorderBrush="{Binding SelectedConnectionMode, Converter={StaticResource ModeSwitchBrush}, ConverterParameter=Tun:Border}"
+                                  Foreground="{Binding SelectedConnectionMode, Converter={StaticResource ModeSwitchBrush}, ConverterParameter=Tun:Foreground}"/>
+                        </Grid>
+                      </Border>
+                      <TextBlock Text="{Binding ModeLabel}" Classes="muted" VerticalAlignment="Center"/>
+                    </StackPanel>
+                    <TextBlock Grid.Row="2" Text="AdBlock" Classes="label"/>
+                    <StackPanel Grid.Row="2" Grid.Column="1" Orientation="Horizontal" Spacing="8">
+                      <Button Content="Toggle AdBlock" Command="{Binding ToggleAdBlockCommand}"/>
+                      <TextBlock Text="{Binding AdBlockLine}" Classes="muted" VerticalAlignment="Center"/>
+                    </StackPanel>
+                    <TextBlock Grid.Row="3" Text="Autostart" Classes="label"/>
+                    <TextBlock Grid.Row="3" Grid.Column="1" Text="{Binding AutoStart}" Classes="muted"/>
+                    <TextBlock Grid.Row="4" Text="Auto connect" Classes="label"/>
+                    <TextBlock Grid.Row="4" Grid.Column="1" Text="{Binding AutoConnect}" Classes="muted"/>
+                    <TextBlock Grid.Row="5" Text="Subscription link" Classes="label"/>
+                    <TextBlock Grid.Row="5" Grid.Column="1" Text="{Binding ManageSubscriptionUrl}" TextWrapping="Wrap"/>
+                    <TextBlock Grid.Row="6" Text="Config path" Classes="label"/>
+                    <TextBlock Grid.Row="6" Grid.Column="1" Text="{Binding ConfigPath}" TextWrapping="Wrap"/>
+                  </Grid>
+                </Border>
+                <Border Classes="card" Padding="14">
+                  <StackPanel Spacing="12">
+                    <TextBlock Text="Runtime Tools" FontSize="16" FontWeight="SemiBold"/>
+                    <Grid ColumnDefinitions="120,90,*,150,300" RowDefinitions="Auto,Auto,Auto,Auto" RowSpacing="10" ColumnSpacing="10">
+                      <TextBlock Text="Tool" Classes="label"/>
+                      <TextBlock Grid.Column="1" Text="Status" Classes="label"/>
+                      <TextBlock Grid.Column="2" Text="Path" Classes="label"/>
+                      <TextBlock Grid.Column="3" Text="Version" Classes="label"/>
+                      <TextBlock Grid.Column="4" Text="Actions" Classes="label"/>
+
+                      <TextBlock Grid.Row="1" Text="Xray"/>
+                      <TextBlock Grid.Row="1" Grid.Column="1" Text="{Binding XrayStatus}"/>
+                      <StackPanel Grid.Row="1" Grid.Column="2" Spacing="2">
+                        <TextBlock Text="{Binding XrayPath}" TextWrapping="Wrap"/>
+                        <TextBlock Text="{Binding XrayError}" Classes="muted" TextWrapping="Wrap"/>
+                      </StackPanel>
+                      <TextBlock Grid.Row="1" Grid.Column="3" Text="{Binding XrayVersion}" TextWrapping="Wrap"/>
+                      <StackPanel Grid.Row="1" Grid.Column="4" Orientation="Horizontal" Spacing="8">
+                        <Button Content="Use bundled" Command="{Binding UseBundledXrayCommand}"/>
+                        <Button Content="Select xray.exe" Command="{Binding SelectXrayCommand}"/>
+                        <Button Content="Validate" Command="{Binding ValidateRuntimeToolsCommand}"/>
+                      </StackPanel>
+
+                      <TextBlock Grid.Row="2" Text="sing-box"/>
+                      <TextBlock Grid.Row="2" Grid.Column="1" Text="{Binding SingBoxStatus}"/>
+                      <StackPanel Grid.Row="2" Grid.Column="2" Spacing="2">
+                        <TextBlock Text="{Binding SingBoxPath}" TextWrapping="Wrap"/>
+                        <TextBlock Text="{Binding SingBoxError}" Classes="muted" TextWrapping="Wrap"/>
+                      </StackPanel>
+                      <TextBlock Grid.Row="2" Grid.Column="3" Text="{Binding SingBoxVersion}" TextWrapping="Wrap"/>
+                      <StackPanel Grid.Row="2" Grid.Column="4" Orientation="Horizontal" Spacing="8">
+                        <Button Content="Use bundled" Command="{Binding UseBundledSingBoxCommand}"/>
+                        <Button Content="Select sing-box.exe" Command="{Binding SelectSingBoxCommand}"/>
+                        <Button Content="Validate" Command="{Binding ValidateRuntimeToolsCommand}"/>
+                      </StackPanel>
+
+                      <TextBlock Grid.Row="3" Text="OpenVPN"/>
+                      <TextBlock Grid.Row="3" Grid.Column="1" Text="{Binding OpenVpnStatus}"/>
+                      <StackPanel Grid.Row="3" Grid.Column="2" Spacing="2">
+                        <TextBlock Text="{Binding OpenVpnPath}" TextWrapping="Wrap"/>
+                        <TextBlock Text="{Binding OpenVpnError}" Classes="muted" TextWrapping="Wrap"/>
+                      </StackPanel>
+                      <TextBlock Grid.Row="3" Grid.Column="3" Text="{Binding OpenVpnVersion}" TextWrapping="Wrap"/>
+                      <StackPanel Grid.Row="3" Grid.Column="4" Orientation="Horizontal" Spacing="8">
+                        <Button Content="Select openvpn.exe" Command="{Binding SelectOpenVpnCommand}"/>
+                        <Button Content="Validate" Command="{Binding ValidateRuntimeToolsCommand}"/>
+                      </StackPanel>
+                    </Grid>
+                    <Grid ColumnDefinitions="120,*,160" RowDefinitions="Auto,Auto,Auto" RowSpacing="8" ColumnSpacing="10">
+                      <TextBlock Text="TUN" FontWeight="SemiBold"/>
+                      <TextBlock Grid.Column="1" Text="{Binding TunStatus}"/>
+                      <Button Grid.Column="2" Content="Recheck" Command="{Binding ValidateRuntimeToolsCommand}"/>
+                      <TextBlock Grid.Row="1" Text="Admin rights" Classes="label"/>
+                      <TextBlock Grid.Row="1" Grid.Column="1" Text="{Binding TunAdminLine}"/>
+                      <TextBlock Grid.Row="2" Text="Runtime" Classes="label"/>
+                      <StackPanel Grid.Row="2" Grid.Column="1" Grid.ColumnSpan="2" Spacing="2">
+                        <TextBlock Text="{Binding TunRuntimeLine}" TextWrapping="Wrap"/>
+                        <TextBlock Text="{Binding TunError}" Classes="muted" TextWrapping="Wrap"/>
+                      </StackPanel>
+                    </Grid>
+                    <TextBlock Text="NovaVPN auto-installs bundled Xray and sing-box to AppData\NovaVPN\tools. OpenVPN is selected manually if installed." Classes="muted" TextWrapping="Wrap"/>
+                  </StackPanel>
+                </Border>
+                <StackPanel Orientation="Horizontal" Spacing="8">
+                  <Button Classes="primary" Content="Check engines" Command="{Binding ValidateRuntimeToolsCommand}"/>
+                  <Button Classes="primary" Content="Manage subscription" Command="{Binding OpenManageSubscriptionCommand}"/>
+                  <Button Content="Reset settings" Command="{Binding ResetSettingsCommand}"/>
+                </StackPanel>
+              </StackPanel>
+            </Grid>
+          </ScrollViewer>
+        </Grid>
+      </Border>
+    </Grid>
+  </Border>
+</Window>

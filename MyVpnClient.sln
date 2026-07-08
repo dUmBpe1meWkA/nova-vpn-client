@@ -1,0 +1,33 @@
+Microsoft Visual Studio Solution File, Format Version 12.00
+# Visual Studio Version 17
+VisualStudioVersion = 17.0.31903.59
+MinimumVisualStudioVersion = 10.0.40219.1
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "MyVpn.App", "src\MyVpn.App\MyVpn.App.csproj", "{AA8AF0BF-62A2-46AA-823E-1D1D537E604A}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "MyVpn.Core", "src\MyVpn.Core\MyVpn.Core.csproj", "{88A4CAE1-D862-43C2-89FB-2F1C59F7FFF7}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "MyVpn.Transport", "src\MyVpn.Transport\MyVpn.Transport.csproj", "{6A32BD79-3145-487C-8ABD-16ACF5813698}"
+EndProject
+Global
+	GlobalSection(SolutionConfigurationPlatforms) = preSolution
+		Debug|Any CPU = Debug|Any CPU
+		Release|Any CPU = Release|Any CPU
+	EndGlobalSection
+	GlobalSection(ProjectConfigurationPlatforms) = postSolution
+		{AA8AF0BF-62A2-46AA-823E-1D1D537E604A}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{AA8AF0BF-62A2-46AA-823E-1D1D537E604A}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{AA8AF0BF-62A2-46AA-823E-1D1D537E604A}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{AA8AF0BF-62A2-46AA-823E-1D1D537E604A}.Release|Any CPU.Build.0 = Release|Any CPU
+		{88A4CAE1-D862-43C2-89FB-2F1C59F7FFF7}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{88A4CAE1-D862-43C2-89FB-2F1C59F7FFF7}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{88A4CAE1-D862-43C2-89FB-2F1C59F7FFF7}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{88A4CAE1-D862-43C2-89FB-2F1C59F7FFF7}.Release|Any CPU.Build.0 = Release|Any CPU
+		{6A32BD79-3145-487C-8ABD-16ACF5813698}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{6A32BD79-3145-487C-8ABD-16ACF5813698}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{6A32BD79-3145-487C-8ABD-16ACF5813698}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{6A32BD79-3145-487C-8ABD-16ACF5813698}.Release|Any CPU.Build.0 = Release|Any CPU
+	EndGlobalSection
+	GlobalSection(SolutionProperties) = preSolution
+		HideSolutionNode = FALSE
+	EndGlobalSection
+EndGlobal

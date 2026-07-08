@@ -1,0 +1,42 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net9.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+    <AssemblyName>MyVpnClient</AssemblyName>
+    <RootNamespace>MyVpn.App</RootNamespace>
+    <AssemblyTitle>NovaVPN</AssemblyTitle>
+    <Description>NovaVPN</Description>
+    <Product>NovaVPN</Product>
+    <Company>NovaVPN</Company>
+    <Authors>NovaVPN</Authors>
+    <Version>0.1.0</Version>
+    <ApplicationIcon>Assets\app.ico</ApplicationIcon>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Avalonia" Version="11.3.13" />
+    <PackageReference Include="Avalonia.Desktop" Version="11.3.13" />
+    <PackageReference Include="Avalonia.Themes.Fluent" Version="11.3.13" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\MyVpn.Core\MyVpn.Core.csproj" />
+    <ProjectReference Include="..\MyVpn.Transport\MyVpn.Transport.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <EmbeddedResource Include="Assets\Embedded\xray.zip" Condition="Exists('Assets\Embedded\xray.zip')" />
+    <AvaloniaResource Include="Assets\app.ico" />
+    <AvaloniaResource Include="Assets\app.png" />
+    <Content Include="Assets\app.ico" CopyToOutputDirectory="PreserveNewest" />
+    <Content Include="Assets\app.png" CopyToOutputDirectory="PreserveNewest" />
+    <Content Include="Assets\Tray\*.ico" CopyToOutputDirectory="PreserveNewest" />
+    <Content Include="Tools\**\*" Condition="Exists('Tools')">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+      <CopyToPublishDirectory>PreserveNewest</CopyToPublishDirectory>
+    </Content>
+  </ItemGroup>
+</Project>
