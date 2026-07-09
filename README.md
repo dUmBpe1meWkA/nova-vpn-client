@@ -1,8 +1,12 @@
 # NovaVPN Client
 
+[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
+
 Windows desktop VPN client prototype built with Avalonia and .NET.
 
 The application focuses on importing proxy/VPN links, managing local profiles, starting an Xray-based local connection runtime, and keeping runtime data outside the installation directory.
+
+Portfolio: [lu3x.duckdns.org](https://lu3x.duckdns.org/)
 
 ## Features
 
@@ -107,3 +111,7 @@ Do not commit:
 ## Status
 
 Portfolio project. The source is public, but release binaries should be distributed through GitHub Releases rather than committed to git.
+
+## License
+
+MIT. See [LICENSE](LICENSE).
