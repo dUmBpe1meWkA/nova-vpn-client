@@ -367,7 +367,23 @@ public sealed class XrayConfigBuilder
         AppPaths.EnsureCreated();
         var path = AppPaths.LastConfigPath;
         Directory.CreateDirectory(Path.GetDirectoryName(path)!);
-        File.WriteAllText(path, content);
+        WriteConfigAtomically(path, content);
         return path;
     }
+
+    private static void WriteConfigAtomically(string path, string content)
+    {
+        var tempPath = $"{path}.{Guid.NewGuid():N}.tmp";
+        try
+        {
+            File.WriteAllText(tempPath, content);
+            File.Move(tempPath, path, overwrite: true);
+        }
+        finally
+        {
+            if (File.Exists(tempPath))
+                File.Delete(tempPath);
+        }
+    }
 }
+

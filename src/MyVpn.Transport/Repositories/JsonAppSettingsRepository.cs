@@ -29,7 +29,21 @@ public sealed class JsonAppSettingsRepository : IAppSettingsRepository
     {
         AppPaths.EnsureCreated();
 
-        await using var stream = File.Create(AppPaths.SettingsPath);
-        await JsonSerializer.SerializeAsync(stream, settings, JsonOptions, cancellationToken);
+        var tempPath = $"{AppPaths.SettingsPath}.{Guid.NewGuid():N}.tmp";
+        try
+        {
+            await using (var stream = File.Create(tempPath))
+            {
+                await JsonSerializer.SerializeAsync(stream, settings, JsonOptions, cancellationToken);
+            }
+
+            File.Move(tempPath, AppPaths.SettingsPath, overwrite: true);
+        }
+        finally
+        {
+            if (File.Exists(tempPath))
+                File.Delete(tempPath);
+        }
     }
 }
+

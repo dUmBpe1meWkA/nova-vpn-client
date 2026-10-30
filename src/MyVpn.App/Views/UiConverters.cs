@@ -312,20 +312,9 @@ public sealed class ModeSwitchBrushConverter : IValueConverter
 
         return target switch
         {
-            "Border" => Brush.Parse(isActive ? "#8E83FF" : "#2A3D70"),
-            "Foreground" => Brush.Parse(isActive ? "#FFFFFF" : "#C8D2F2"),
-            _ => isActive
-                ? new LinearGradientBrush
-                {
-                    StartPoint = new RelativePoint(0, 0, RelativeUnit.Relative),
-                    EndPoint = new RelativePoint(1, 0, RelativeUnit.Relative),
-                    GradientStops =
-                    [
-                        new GradientStop(Color.Parse("#8B55FF"), 0),
-                        new GradientStop(Color.Parse("#4E75FF"), 1)
-                    ]
-                }
-                : Brush.Parse("#0F1526")
+            "Border" => Brush.Parse(isActive ? "#4FA384" : "#303946"),
+            "Foreground" => Brush.Parse(isActive ? "#F6F8FA" : "#A7B0BA"),
+            _ => Brush.Parse(isActive ? "#2F8069" : "#111820")
         };
     }
 
@@ -342,3 +331,4 @@ public sealed class ModeSwitchBrushConverter : IValueConverter
             : (raw, "Background");
     }
 }
+

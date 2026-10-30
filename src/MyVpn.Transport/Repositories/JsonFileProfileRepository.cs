@@ -2,6 +2,7 @@ using MyVpn.Core.Abstractions;
 using MyVpn.Core.Models;
 using MyVpn.Transport.Environment;
 using MyVpn.Transport.Parsers;
+using MyVpn.Transport.Security;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 
@@ -143,7 +144,11 @@ public sealed class JsonFileProfileRepository : IProfileRepository, IConnectionP
                     ?? [];
             }
 
+            var decrypted = UnprotectStoredProfiles(profiles);
             if (RepairStoredProfiles(profiles))
+                decrypted = true;
+
+            if (decrypted)
                 await SaveAllInternalAsync(profiles, cancellationToken);
 
             return profiles;
@@ -279,8 +284,8 @@ public sealed class JsonFileProfileRepository : IProfileRepository, IConnectionP
 
     private async Task SaveAllInternalAsync(List<ProxyProfile> profiles, CancellationToken cancellationToken)
     {
-        await using var stream = File.Create(_profilesFilePath);
-        await JsonSerializer.SerializeAsync(stream, profiles, JsonOptions, cancellationToken);
+        var storedProfiles = profiles.Select(CreateStoredCopy).ToList();
+        await WriteJsonAtomicallyAsync(_profilesFilePath, storedProfiles, cancellationToken);
     }
 
     private async Task<string?> ReadActiveProfileIdAsync(CancellationToken cancellationToken)
@@ -290,4 +295,42 @@ public sealed class JsonFileProfileRepository : IProfileRepository, IConnectionP
 
         return await File.ReadAllTextAsync(_activeProfileIdPath, cancellationToken);
     }
+
+    private static bool UnprotectStoredProfiles(List<ProxyProfile> profiles)
+    {
+        var changed = false;
+        foreach (var profile in profiles)
+            changed |= ProfileSecretProtector.UnprotectInPlace(profile);
+
+        return changed;
+    }
+
+    private static ProxyProfile CreateStoredCopy(ProxyProfile profile) =>
+        ProfileSecretProtector.ProtectForStorage(profile);
+
+    private static async Task WriteJsonAtomicallyAsync<T>(string path, T value, CancellationToken cancellationToken)
+    {
+        Directory.CreateDirectory(Path.GetDirectoryName(path)!);
+        var tempPath = $"{path}.{Guid.NewGuid():N}.tmp";
+        try
+        {
+            await using (var stream = File.Create(tempPath))
+            {
+                await JsonSerializer.SerializeAsync(stream, value, JsonOptions, cancellationToken);
+            }
+
+            File.Move(tempPath, path, overwrite: true);
+        }
+        finally
+        {
+            if (File.Exists(tempPath))
+                File.Delete(tempPath);
+        }
+    }
 }
+
+
+
+
+
+

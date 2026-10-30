@@ -11,7 +11,11 @@ Portfolio: [lu3x.duckdns.org](https://lu3x.duckdns.org/)
 ## Features
 
 * Avalonia desktop UI
-* VLESS/Xray link import
+* Import of VLESS, VMess, Trojan, Shadowsocks, WireGuard, OpenVPN, and JSON profiles
+* Sensitive profile fields protected on disk with Windows DPAPI
+* Secrets redacted in logs and config previews
+* Warnings for runtime tools loaded from untrusted sources
+* Restores the previous Windows proxy settings after disconnect or restart
 * Multiple local profiles
 * Local profile and settings storage
 * Xray configuration generation
@@ -38,6 +42,9 @@ src/
   MyVpn.App/          Avalonia desktop application
   MyVpn.Core/         Domain models and abstractions
   MyVpn.Transport/    Xray config, process, profile, proxy, and runtime services
+  MyVpn.Diagnostics/  Console self-test runner
+tests/
+  MyVpn.Tests/        Unit tests
 assets/               Installer icon assets
 build-release.ps1     Self-contained publish script
 build-installer.ps1   Inno Setup wrapper
@@ -74,6 +81,7 @@ Restore and build:
 ```powershell
 dotnet restore .\MyVpnClient.sln
 dotnet build .\MyVpnClient.sln -c Release
+dotnet test .\MyVpnClient.sln -c Release
 ```
 
 Download the official Xray runtime for embedding:

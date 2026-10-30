@@ -3,6 +3,7 @@ using MyVpn.Core.Abstractions;
 using MyVpn.Core.Models;
 using MyVpn.Transport.Config;
 using MyVpn.Transport.Environment;
+using MyVpn.Transport.Logging;
 using System;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
@@ -28,6 +29,7 @@ public sealed class MainWindowViewModel : ViewModelBase
     private readonly IConnectionEngine _engine;
     private readonly IServerGeoLocationService _serverGeoLocation;
     private readonly ICoreToolsService _toolsService;
+    private readonly ISystemProxyService _systemProxyService;
     private readonly IBundledRuntimeInstaller _bundledRuntimeInstaller;
     private readonly IProfileReachabilityService _reachabilityService;
     private readonly XrayConfigBuilder _configBuilder;
@@ -67,6 +69,7 @@ public sealed class MainWindowViewModel : ViewModelBase
     private bool _isConfigExpanded;
     private bool _isLogExpanded;
     private bool _isPinging;
+    private bool _suppressServerSelectionNavigation;
     private DateTimeOffset? _connectedAt;
     private ConnectionHistoryItem? _activeHistoryItem;
     private ProxyProfile? _currentProfile;
@@ -79,6 +82,7 @@ public sealed class MainWindowViewModel : ViewModelBase
         IConnectionEngine engine,
         IServerGeoLocationService serverGeoLocation,
         ICoreToolsService toolsService,
+        ISystemProxyService systemProxyService,
         IBundledRuntimeInstaller bundledRuntimeInstaller,
         IProfileReachabilityService reachabilityService,
         XrayConfigBuilder configBuilder,
@@ -92,6 +96,7 @@ public sealed class MainWindowViewModel : ViewModelBase
         _engine = engine;
         _serverGeoLocation = serverGeoLocation;
         _toolsService = toolsService;
+        _systemProxyService = systemProxyService;
         _bundledRuntimeInstaller = bundledRuntimeInstaller;
         _reachabilityService = reachabilityService;
         _configBuilder = configBuilder;
@@ -204,6 +209,9 @@ public sealed class MainWindowViewModel : ViewModelBase
                 else
                     BuildConfig();
                 StatusText = $"{value!.Title} selected";
+
+                if (!_suppressServerSelectionNavigation && !IsHomePage)
+                    SelectedPage = "Home";
             }
 
             RefreshProfileBindings();
@@ -390,6 +398,10 @@ public sealed class MainWindowViewModel : ViewModelBase
     public bool IsAddConnectionPage => SelectedPage == "Add Connection";
     public bool IsSettingsPage => SelectedPage == "Settings";
     public bool IsNotHomePage => !IsHomePage;
+    public bool HasHistoryItems => HistoryItems.Count > 0;
+    public bool IsHistoryEmpty => HistoryItems.Count == 0;
+    public bool HasServerItems => ServerItems.Count > 0;
+    public bool IsServerListEmpty => ServerItems.Count == 0;
 
     public bool IsProxyMode => _settings.ConnectionMode == ConnectionMode.Proxy;
     public bool IsTunMode => _settings.ConnectionMode == ConnectionMode.Tun;
@@ -406,7 +418,7 @@ public sealed class MainWindowViewModel : ViewModelBase
     public string TrafficPercentText => $"{TrafficProgress:P0}";
     public string SubscriptionHelp => string.IsNullOrWhiteSpace(_settings.ManageSubscriptionUrl)
         ? "Subscription management link is not configured."
-        : $"Manage subscription: {_settings.ManageSubscriptionUrl}";
+        : $"Manage subscription: {DisplaySubscriptionUrl(_settings.ManageSubscriptionUrl)}";
 
     public string SelectedServerTitle => SelectedServer?.Title ?? "No server selected";
     public string ProfileName => _currentProfile?.Name ?? "No profile";
@@ -480,14 +492,18 @@ public sealed class MainWindowViewModel : ViewModelBase
     public string XrayStatus => _toolsSnapshot.Xray.DisplayStatus;
     public string XrayVersion => ToolVersionLine(_toolsSnapshot.Xray);
     public string XrayError => _toolsSnapshot.Xray.ErrorMessage;
+    public string XrayTrustWarning => ToolTrustWarning(_toolsSnapshot.Xray);
     public string OpenVpnPath => DisplayToolPath(_toolsSnapshot.OpenVpn.Path, _settings.OpenVpnPath);
     public string OpenVpnStatus => _toolsSnapshot.OpenVpn.DisplayStatus;
     public string OpenVpnVersion => ToolVersionLine(_toolsSnapshot.OpenVpn);
     public string OpenVpnError => _toolsSnapshot.OpenVpn.ErrorMessage;
+    public string OpenVpnTrustWarning => ToolTrustWarning(_toolsSnapshot.OpenVpn);
     public string SingBoxPath => DisplayToolPath(_toolsSnapshot.SingBox.Path, _settings.SingBoxPath);
     public string SingBoxStatus => _toolsSnapshot.SingBox.DisplayStatus;
     public string SingBoxVersion => ToolVersionLine(_toolsSnapshot.SingBox);
     public string SingBoxError => _toolsSnapshot.SingBox.ErrorMessage;
+    public string SingBoxTrustWarning => ToolTrustWarning(_toolsSnapshot.SingBox);
+    public string RuntimeTrustWarningSummary => RuntimeTrustWarnings().FirstOrDefault() ?? string.Empty;
     public string TunStatus => _toolsSnapshot.Tun.DisplayStatus;
     public string TunAdminLine => _toolsSnapshot.Tun.AdminLine;
     public string TunRuntimeLine => string.IsNullOrWhiteSpace(_toolsSnapshot.Tun.RuntimePath) ? "Missing" : _toolsSnapshot.Tun.RuntimePath;
@@ -517,6 +533,7 @@ public sealed class MainWindowViewModel : ViewModelBase
 
     private async Task InitializeAsync()
     {
+        await RestoreProxySnapshotIfNeededAsync();
         _settings = await _settingsRepository.LoadAsync();
         if (_settings.Subscription.ExpiresAt == default)
             _settings.Subscription.ExpiresAt = DateTimeOffset.Now.AddMonths(1);
@@ -546,6 +563,48 @@ public sealed class MainWindowViewModel : ViewModelBase
         StatusText = "Ready";
     }
 
+    public bool HandleEscapeNavigation()
+    {
+        if (IsNotificationsOpen)
+        {
+            IsNotificationsOpen = false;
+            return true;
+        }
+
+        if (IsFilterPanelOpen)
+        {
+            IsFilterPanelOpen = false;
+            return true;
+        }
+
+        if (IsRuntimeExpanded)
+        {
+            IsRuntimeExpanded = false;
+            return true;
+        }
+
+        if (IsConfigExpanded)
+        {
+            IsConfigExpanded = false;
+            return true;
+        }
+
+        if (IsLogExpanded)
+        {
+            IsLogExpanded = false;
+            return true;
+        }
+
+        if (!IsHomePage)
+        {
+            SelectedPage = "Home";
+            StatusText = "Home opened";
+            return true;
+        }
+
+        return false;
+    }
+
     private void SelectPage(string page)
     {
         if (!Pages.Contains(page))
@@ -553,6 +612,22 @@ public sealed class MainWindowViewModel : ViewModelBase
 
         SelectedPage = page;
         StatusText = $"{page} opened";
+    }
+
+    private async Task RestoreProxySnapshotIfNeededAsync()
+    {
+        try
+        {
+            if (await _systemProxyService.RestoreSavedProxyAsync())
+            {
+                StatusText = "Windows proxy restored";
+                WriteLog("proxy", "restored proxy settings left by a previous NovaVPN session");
+            }
+        }
+        catch (Exception ex)
+        {
+            WriteLog("proxy.err", $"startup restore failed: {ex.Message}");
+        }
     }
 
     private async Task ImportAsync()
@@ -816,7 +891,7 @@ public sealed class MainWindowViewModel : ViewModelBase
             }
             else if (File.Exists(ConfigPath))
             {
-                GeneratedConfig = await File.ReadAllTextAsync(ConfigPath);
+                GeneratedConfig = ConfigPreviewRedactor.Redact(await File.ReadAllTextAsync(ConfigPath));
             }
 
             _connectedAt = DateTimeOffset.Now;
@@ -975,15 +1050,22 @@ public sealed class MainWindowViewModel : ViewModelBase
             return;
         }
 
+        if (!TryGetHttpUrl(_settings.ManageSubscriptionUrl, out var uri))
+        {
+            StatusText = "Subscription link must be http or https";
+            WriteLog("subscription.warn", "blocked non-http subscription link");
+            return;
+        }
+
         try
         {
             Process.Start(new ProcessStartInfo
             {
-                FileName = _settings.ManageSubscriptionUrl,
+                FileName = uri.AbsoluteUri,
                 UseShellExecute = true
             });
             StatusText = "Subscription link opened";
-            WriteLog("subscription", $"opened {_settings.ManageSubscriptionUrl}");
+            WriteLog("subscription", $"opened {DisplaySubscriptionUrl(uri.AbsoluteUri)}");
         }
         catch (Exception ex)
         {
@@ -991,6 +1073,24 @@ public sealed class MainWindowViewModel : ViewModelBase
             WriteLog("subscription.err", ex.Message);
         }
     }
+
+    private static bool TryGetHttpUrl(string value, out Uri uri)
+    {
+        uri = null!;
+        if (!Uri.TryCreate(value.Trim(), UriKind.Absolute, out var parsed))
+            return false;
+
+        if (parsed.Scheme is not ("https" or "http"))
+            return false;
+
+        uri = parsed;
+        return true;
+    }
+
+    private static string DisplaySubscriptionUrl(string value) =>
+        Uri.TryCreate(value, UriKind.Absolute, out var uri) && !string.IsNullOrWhiteSpace(uri.Host)
+            ? $"{uri.Scheme}://{uri.Host}"
+            : "configured";
 
     private bool NormalizeLegacyBranding()
     {
@@ -1066,7 +1166,7 @@ public sealed class MainWindowViewModel : ViewModelBase
         {
             if (_currentProfile.ProtocolType == ProtocolType.OpenVpn)
             {
-                GeneratedConfig = _currentProfile.RawConfig;
+                GeneratedConfig = ConfigPreviewRedactor.Redact(_currentProfile.RawConfig);
                 _engine.RuntimeInfo.LastConfigPath = string.IsNullOrWhiteSpace(_settings.ConfigPath)
                     ? ConfigPath
                     : _settings.ConfigPath;
@@ -1084,8 +1184,9 @@ public sealed class MainWindowViewModel : ViewModelBase
                 return;
             }
 
-            GeneratedConfig = _configBuilder.Build(_currentProfile, _engine.RuntimeInfo.SocksProxyPort, _engine.RuntimeInfo.HttpProxyPort);
-            var savedPath = _configBuilder.SaveLastConfig(GeneratedConfig);
+            var fullConfig = _configBuilder.Build(_currentProfile, _engine.RuntimeInfo.SocksProxyPort, _engine.RuntimeInfo.HttpProxyPort);
+            var savedPath = _configBuilder.SaveLastConfig(fullConfig);
+            GeneratedConfig = ConfigPreviewRedactor.Redact(fullConfig);
             _engine.RuntimeInfo.LastConfigPath = savedPath;
             _settings.ConfigPath = savedPath;
             _ = SaveSettingsAsync();
@@ -1104,9 +1205,9 @@ public sealed class MainWindowViewModel : ViewModelBase
         if (profile is null)
             return;
 
-        GeneratedConfig = string.IsNullOrWhiteSpace(profile.RawConfig)
+        GeneratedConfig = ConfigPreviewRedactor.Redact(string.IsNullOrWhiteSpace(profile.RawConfig)
             ? profile.RawLink
-            : profile.RawConfig;
+            : profile.RawConfig);
         _engine.RuntimeInfo.LastError = $"{ProtocolDisplayName(profile.ProtocolType)} is not supported by any configured connection engine.";
         RaiseRuntimeBindings();
     }
@@ -1128,6 +1229,12 @@ public sealed class MainWindowViewModel : ViewModelBase
             ?? ServerItems.FirstOrDefault();
     }
 
+    private void RaiseServerListState()
+    {
+        RaisePropertyChanged(nameof(HasServerItems));
+        RaisePropertyChanged(nameof(IsServerListEmpty));
+    }
+
     private void ApplyServerFilter()
     {
         var query = (SearchText ?? string.Empty).Trim().ToLowerInvariant();
@@ -1146,8 +1253,20 @@ public sealed class MainWindowViewModel : ViewModelBase
         foreach (var item in filtered)
             ServerItems.Add(item);
 
+        RaiseServerListState();
+
         if (SelectedServer is not null && ServerItems.All(x => x.Profile.Id != SelectedServer.Profile.Id))
-            SelectedServer = ServerItems.FirstOrDefault();
+        {
+            _suppressServerSelectionNavigation = true;
+            try
+            {
+                SelectedServer = ServerItems.FirstOrDefault();
+            }
+            finally
+            {
+                _suppressServerSelectionNavigation = false;
+            }
+        }
     }
 
     private async Task RefreshLatenciesInBackgroundAsync()
@@ -1236,7 +1355,7 @@ public sealed class MainWindowViewModel : ViewModelBase
         if (File.Exists(AppPaths.LastConfigPath))
         {
             _engine.RuntimeInfo.LastConfigPath = AppPaths.LastConfigPath;
-            GeneratedConfig = File.ReadAllText(AppPaths.LastConfigPath);
+            GeneratedConfig = ConfigPreviewRedactor.Redact(File.ReadAllText(AppPaths.LastConfigPath));
         }
 
         LogText = string.Join(Environment.NewLine, _log.GetRecent(800));
@@ -1259,7 +1378,12 @@ public sealed class MainWindowViewModel : ViewModelBase
         WriteToolStatus(_toolsSnapshot.OpenVpn);
         WriteLog("tools", $"TUN: {_toolsSnapshot.Tun.DisplayStatus}. {_toolsSnapshot.Tun.ErrorMessage}");
         if (showStatus)
-            StatusText = $"Tools checked: Xray {XrayStatus}, sing-box {SingBoxStatus}, OpenVPN {OpenVpnStatus}, TUN {TunStatus}";
+        {
+            var warning = RuntimeTrustWarningSummary;
+            StatusText = string.IsNullOrWhiteSpace(warning)
+                ? $"Tools checked: Xray {XrayStatus}, sing-box {SingBoxStatus}, OpenVPN {OpenVpnStatus}, TUN {TunStatus}"
+                : warning;
+        }
 
         RaiseRuntimeToolProperties();
     }
@@ -1314,7 +1438,7 @@ public sealed class MainWindowViewModel : ViewModelBase
 
     private void WriteToolStatus(RuntimeToolStatus status)
     {
-        WriteLog("tools", $"{status.ToolName}: {status.DisplayStatus} ({status.Path}) version={ToolVersionLine(status)} error={status.ErrorMessage}");
+        WriteLog("tools", $"{status.ToolName}: {status.DisplayStatus} source={status.SourceLabel} trusted={status.IsTrustedSource} ({status.Path}) version={ToolVersionLine(status)} error={status.ErrorMessage}");
     }
 
     private void CompleteActiveHistory(string result, string error)
@@ -1335,6 +1459,7 @@ public sealed class MainWindowViewModel : ViewModelBase
         while (HistoryItems.Count > 200)
             HistoryItems.RemoveAt(HistoryItems.Count - 1);
 
+        RaiseHistoryState();
         SaveHistory();
     }
 
@@ -1349,11 +1474,19 @@ public sealed class MainWindowViewModel : ViewModelBase
             HistoryItems.Clear();
             foreach (var item in items.OrderByDescending(x => x.StartedAt).Take(200))
                 HistoryItems.Add(item);
+
+            RaiseHistoryState();
         }
         catch (Exception ex)
         {
             WriteLog("history.err", ex.Message);
         }
+    }
+
+    private void RaiseHistoryState()
+    {
+        RaisePropertyChanged(nameof(HasHistoryItems));
+        RaisePropertyChanged(nameof(IsHistoryEmpty));
     }
 
     private void SaveHistory()
@@ -1477,14 +1610,18 @@ public sealed class MainWindowViewModel : ViewModelBase
         RaisePropertyChanged(nameof(XrayStatus));
         RaisePropertyChanged(nameof(XrayVersion));
         RaisePropertyChanged(nameof(XrayError));
+        RaisePropertyChanged(nameof(XrayTrustWarning));
         RaisePropertyChanged(nameof(SingBoxPath));
         RaisePropertyChanged(nameof(SingBoxStatus));
         RaisePropertyChanged(nameof(SingBoxVersion));
         RaisePropertyChanged(nameof(SingBoxError));
+        RaisePropertyChanged(nameof(SingBoxTrustWarning));
         RaisePropertyChanged(nameof(OpenVpnPath));
         RaisePropertyChanged(nameof(OpenVpnStatus));
         RaisePropertyChanged(nameof(OpenVpnVersion));
         RaisePropertyChanged(nameof(OpenVpnError));
+        RaisePropertyChanged(nameof(OpenVpnTrustWarning));
+        RaisePropertyChanged(nameof(RuntimeTrustWarningSummary));
         RaisePropertyChanged(nameof(TunStatus));
         RaisePropertyChanged(nameof(TunAdminLine));
         RaisePropertyChanged(nameof(TunRuntimeLine));
@@ -1503,6 +1640,25 @@ public sealed class MainWindowViewModel : ViewModelBase
 
     private static string ToolVersionLine(RuntimeToolStatus status) =>
         string.IsNullOrWhiteSpace(status.Version) ? "--" : status.Version;
+
+    private static string ToolTrustWarning(RuntimeToolStatus status)
+    {
+        if (!status.IsFound || status.IsTrustedSource)
+            return string.Empty;
+
+        return $"Warning: {status.ToolName} uses an untrusted {status.SourceLabel} source. Prefer bundled runtime or Program Files.";
+    }
+
+    private IEnumerable<string> RuntimeTrustWarnings()
+    {
+        var statuses = new[] { _toolsSnapshot.Xray, _toolsSnapshot.SingBox, _toolsSnapshot.OpenVpn };
+        foreach (var status in statuses)
+        {
+            var warning = ToolTrustWarning(status);
+            if (!string.IsNullOrWhiteSpace(warning))
+                yield return warning;
+        }
+    }
 
     private async Task<ProxyProfile> EnrichProfileLocationAsync(ProxyProfile profile)
     {
@@ -1591,7 +1747,7 @@ public sealed class MainWindowViewModel : ViewModelBase
             $"hostPresent={!string.IsNullOrWhiteSpace(profile.Address)}",
             $"port={profile.Port}",
             $"uuid={Present(profile.UserId)}",
-            $"passwordPresent={Present(profile.Password)}",
+            $"password={Present(profile.Password)}",
             $"cipher={Present(profile.Cipher)}",
             $"security={Safe(profile.Security)}",
             $"transport={Safe(profile.Network)}",
@@ -1605,3 +1761,19 @@ public sealed class MainWindowViewModel : ViewModelBase
     private static string Safe(string value) => string.IsNullOrWhiteSpace(value) ? "missing" : value;
 
 }
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+

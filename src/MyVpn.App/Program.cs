@@ -11,7 +11,7 @@ sealed class Program
     public static void Main(string[] args)
     {
         InstallGlobalExceptionLogging();
-        if (args.Any(x => x.Equals("--import-self-test", StringComparison.OrdinalIgnoreCase)))
+        if (args.Any(x => x.Equals("--import-self-test", StringComparison.OrdinalIgnoreCase) || x.Equals("--self-test", StringComparison.OrdinalIgnoreCase)))
         {
             Environment.ExitCode = Diagnostics.ImportSelfTest.RunAsync().GetAwaiter().GetResult() ? 0 : 1;
             return;
@@ -65,3 +65,4 @@ sealed class Program
         }
     }
 }
+

@@ -24,6 +24,7 @@ public sealed class XrayProcessConnectionEngine : IConnectionEngine
     private readonly SemaphoreSlim _gate = new(1, 1);
 
     private Process? _process;
+    private bool _isStopping;
 
     public XrayProcessConnectionEngine(
         XrayConfigBuilder configBuilder,
@@ -166,7 +167,7 @@ public sealed class XrayProcessConnectionEngine : IConnectionEngine
             var startInfo = new ProcessStartInfo
             {
                 FileName = xrayPath,
-                Arguments = $"run -c \"{configPath}\"",
+                ArgumentList = { "run", "-c", configPath },
                 WorkingDirectory = Path.GetDirectoryName(xrayPath)!,
                 UseShellExecute = false,
                 RedirectStandardOutput = true,
@@ -188,13 +189,7 @@ public sealed class XrayProcessConnectionEngine : IConnectionEngine
                     _log.Write("xray.err", args.Data);
                 }
             };
-            _process.Exited += (_, _) =>
-            {
-                _log.Write("engine", $"xray exited with code {_process?.ExitCode}");
-                RuntimeInfo.IsSystemProxyEnabled = false;
-                if (State is ConnectionState.Connected or ConnectionState.Connecting)
-                    SetState(ConnectionState.Disconnected);
-            };
+            _process.Exited += (_, _) => HandleRuntimeProcessExited("xray", disableSystemProxy: true);
 
             if (!_process.Start())
                 throw new InvalidOperationException("Не удалось запустить xray.exe.");
@@ -250,7 +245,7 @@ public sealed class XrayProcessConnectionEngine : IConnectionEngine
     {
         _log.Write("diag", $"profile id={profile.Id} name={profile.EffectiveName} protocol={ProtocolDisplayName(profile.ProtocolType)} source={profile.SourceType} mode={mode}");
         _log.Write("diag", $"endpoint hostPresent={!string.IsNullOrWhiteSpace(profile.Address)} port={profile.Port}");
-        _log.Write("diag", $"fields uuid={Present(profile.UserId)} passwordPresent={Present(profile.Password)} cipher={Present(profile.Cipher)} security={Safe(profile.Security)} transport={Safe(profile.Network)} rawConfig={Present(profile.RawConfig)}");
+        _log.Write("diag", $"fields uuid={Present(profile.UserId)} password={Present(profile.Password)} cipher={Present(profile.Cipher)} security={Safe(profile.Security)} transport={Safe(profile.Network)} rawConfig={Present(profile.RawConfig)}");
         if (profile.ProtocolType == ProtocolType.WireGuard)
             _log.Write("diag", $"wireguard privateKey={Present(profile.PrivateKey)} publicKey={Present(profile.PublicKey)} address={Present(profile.InterfaceAddress)} allowedIPs={Present(profile.AllowedIPs)} endpoint={Present(profile.Address)}");
     }
@@ -292,19 +287,20 @@ public sealed class XrayProcessConnectionEngine : IConnectionEngine
 
     private async Task SafeCleanupAsync(CancellationToken cancellationToken)
     {
-        try
+        _isStopping = true;
+        if (RuntimeInfo.IsSystemProxyEnabled)
         {
-            await _systemProxyService.DisableAsync(cancellationToken);
-            RuntimeInfo.IsSystemProxyEnabled = false;
-            _log.Write("proxy", "windows proxy disabled");
+            try
+            {
+                await _systemProxyService.DisableAsync(cancellationToken);
+                RuntimeInfo.IsSystemProxyEnabled = false;
+                _log.Write("proxy", "windows proxy restored");
+            }
+            catch (Exception ex)
+            {
+                _log.Write("proxy.err", ex.Message);
+            }
         }
-        catch (Exception ex)
-        {
-            _log.Write("proxy.err", ex.Message);
-        }
-
-        if (_process is null)
-            return;
 
         try
         {
@@ -322,7 +318,39 @@ public sealed class XrayProcessConnectionEngine : IConnectionEngine
         {
             _process?.Dispose();
             _process = null;
+            DeleteRuntimeConfig();
+            _isStopping = false;
         }
+    }
+
+    private void HandleRuntimeProcessExited(string name, bool disableSystemProxy)
+    {
+        var exitCode = _process?.ExitCode;
+        _log.Write("engine", $"{name} exited with code {exitCode}");
+        if (_isStopping)
+            return;
+
+        _ = Task.Run(async () =>
+        {
+            if (disableSystemProxy)
+            {
+                try
+                {
+                    await _systemProxyService.DisableAsync(CancellationToken.None);
+                    _log.Write("proxy", "windows proxy restored after runtime exit");
+                }
+                catch (Exception ex)
+                {
+                    _log.Write("proxy.err", ex.Message);
+                }
+
+                RuntimeInfo.IsSystemProxyEnabled = false;
+            }
+
+            DeleteRuntimeConfig();
+            if (State is ConnectionState.Connected or ConnectionState.Connecting)
+                SetState(ConnectionState.Disconnected);
+        });
     }
 
     private static string ResolveXrayExecutablePath()
@@ -380,7 +408,7 @@ public sealed class XrayProcessConnectionEngine : IConnectionEngine
         var startInfo = new ProcessStartInfo
         {
             FileName = openVpnPath,
-            Arguments = $"--config \"{configPath}\" --verb 3",
+            ArgumentList = { "--config", configPath, "--verb", "3" },
             WorkingDirectory = Path.GetDirectoryName(openVpnPath)!,
             UseShellExecute = false,
             RedirectStandardOutput = true,
@@ -407,12 +435,7 @@ public sealed class XrayProcessConnectionEngine : IConnectionEngine
             RuntimeInfo.LastError = args.Data;
             _log.Write("openvpn.err", args.Data);
         };
-        _process.Exited += (_, _) =>
-        {
-            _log.Write("engine", $"openvpn exited with code {_process?.ExitCode}");
-            if (State is ConnectionState.Connected or ConnectionState.Connecting)
-                SetState(ConnectionState.Disconnected);
-        };
+        _process.Exited += (_, _) => HandleRuntimeProcessExited("openvpn", disableSystemProxy: false);
 
         if (!_process.Start())
             throw new InvalidOperationException("Failed to start openvpn.exe.");
@@ -444,7 +467,7 @@ public sealed class XrayProcessConnectionEngine : IConnectionEngine
 
         AppPaths.EnsureCreated();
         Directory.CreateDirectory(Path.GetDirectoryName(AppPaths.LastOpenVpnConfigPath)!);
-        File.WriteAllText(AppPaths.LastOpenVpnConfigPath, profile.RawConfig);
+        WriteRuntimeConfigAtomically(AppPaths.LastOpenVpnConfigPath, profile.RawConfig);
         return AppPaths.LastOpenVpnConfigPath;
     }
 
@@ -507,7 +530,7 @@ public sealed class XrayProcessConnectionEngine : IConnectionEngine
 
             var check = await RunProcessToCompletionAsync(
                 singBoxStatus.Path,
-                $"check -c \"{configPath}\"",
+                ["check", "-c", configPath],
                 Path.GetDirectoryName(singBoxStatus.Path)!,
                 TimeSpan.FromSeconds(12),
                 cancellationToken);
@@ -523,7 +546,7 @@ public sealed class XrayProcessConnectionEngine : IConnectionEngine
             var startInfo = new ProcessStartInfo
             {
                 FileName = singBoxStatus.Path,
-                Arguments = $"run -c \"{configPath}\"",
+                ArgumentList = { "run", "-c", configPath },
                 WorkingDirectory = Path.GetDirectoryName(singBoxStatus.Path)!,
                 UseShellExecute = false,
                 RedirectStandardOutput = true,
@@ -552,13 +575,7 @@ public sealed class XrayProcessConnectionEngine : IConnectionEngine
                     _log.Write("sing-box.err", line);
                 }
             };
-            _process.Exited += (_, _) =>
-            {
-                _log.Write("engine", $"sing-box exited with code {_process?.ExitCode}");
-                RuntimeInfo.IsSystemProxyEnabled = false;
-                if (State is ConnectionState.Connected or ConnectionState.Connecting)
-                    SetState(ConnectionState.Disconnected);
-            };
+            _process.Exited += (_, _) => HandleRuntimeProcessExited("sing-box", disableSystemProxy: true);
 
             if (!_process.Start())
                 throw new InvalidOperationException("Failed to start sing-box.exe.");
@@ -718,7 +735,7 @@ public sealed class XrayProcessConnectionEngine : IConnectionEngine
 
     private static async Task<ProcessExecutionResult> RunProcessToCompletionAsync(
         string fileName,
-        string arguments,
+        IReadOnlyList<string> arguments,
         string workingDirectory,
         TimeSpan timeout,
         CancellationToken cancellationToken)
@@ -726,13 +743,15 @@ public sealed class XrayProcessConnectionEngine : IConnectionEngine
         var startInfo = new ProcessStartInfo
         {
             FileName = fileName,
-            Arguments = arguments,
             WorkingDirectory = workingDirectory,
             UseShellExecute = false,
             RedirectStandardOutput = true,
             RedirectStandardError = true,
             CreateNoWindow = true
         };
+
+        foreach (var argument in arguments)
+            startInfo.ArgumentList.Add(argument);
 
         using var process = Process.Start(startInfo)
             ?? throw new InvalidOperationException($"Failed to start {Path.GetFileName(fileName)}.");
@@ -832,8 +851,41 @@ public sealed class XrayProcessConnectionEngine : IConnectionEngine
     {
         AppPaths.EnsureCreated();
         var path = Path.Combine(AppPaths.StateDir, "last-sing-box-wireguard.json");
-        File.WriteAllText(path, content);
+        WriteRuntimeConfigAtomically(path, content);
         return path;
+    }
+
+    private static void WriteRuntimeConfigAtomically(string path, string content)
+    {
+        Directory.CreateDirectory(Path.GetDirectoryName(path)!);
+        var tempPath = $"{path}.{Guid.NewGuid():N}.tmp";
+        try
+        {
+            File.WriteAllText(tempPath, content);
+            File.Move(tempPath, path, overwrite: true);
+        }
+        finally
+        {
+            if (File.Exists(tempPath))
+                File.Delete(tempPath);
+        }
+    }
+
+    private void DeleteRuntimeConfig()
+    {
+        var path = RuntimeInfo.LastConfigPath;
+        if (string.IsNullOrWhiteSpace(path))
+            return;
+
+        try
+        {
+            if (File.Exists(path) && Path.GetFullPath(path).StartsWith(AppPaths.StateDir, StringComparison.OrdinalIgnoreCase))
+                File.Delete(path);
+        }
+        catch (Exception ex)
+        {
+            _log.Write("config.err", ex.Message);
+        }
     }
 
     private static async Task<string> CheckLocalProxyHealthAsync(int httpPort, CancellationToken cancellationToken)
@@ -915,3 +967,7 @@ public sealed class XrayProcessConnectionEngine : IConnectionEngine
         }
     }
 }
+
+
+
+

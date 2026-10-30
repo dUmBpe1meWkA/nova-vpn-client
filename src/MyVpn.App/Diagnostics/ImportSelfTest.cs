@@ -5,6 +5,7 @@ using System.Threading.Tasks;
 using MyVpn.Core.Abstractions;
 using MyVpn.Core.Models;
 using MyVpn.Transport.Parsers;
+using MyVpn.Transport.Security;
 using MyVpn.Transport.Services;
 
 namespace MyVpn.App.Diagnostics;
@@ -45,8 +46,10 @@ internal static class ImportSelfTest
                 passed++;
         }
 
+        var securityPassed = RunSecurityChecks();
+
         Console.WriteLine($"Import self-test: {passed}/{cases.Count} passed");
-        return passed == cases.Count;
+        return passed == cases.Count && securityPassed;
     }
 
     private static async Task<ConnectionProfileImportResult> InvokeFileParserEquivalentAsync(
@@ -111,6 +114,46 @@ internal static class ImportSelfTest
         ];
     }
 
+    private static bool RunSecurityChecks()
+    {
+        var dpapi = TransportSecuritySelfTest.Run();
+        Console.WriteLine(dpapi.Passed
+            ? $"PASS {dpapi.Name}: protectionAvailable={dpapi.ProtectionAvailable}"
+            : $"FAIL {dpapi.Name}: protectionAvailable={dpapi.ProtectionAvailable}");
+
+        var stored = ProfileSecretProtector.ProtectForStorage(new ProxyProfile
+        {
+            Name = "security-demo",
+            ProtocolType = ProtocolType.Vless,
+            RawLink = "vless://secret-link",
+            RawConfig = "private config body",
+            Username = "demo-user",
+            Password = "demo-password",
+            UserId = "00000000-0000-0000-0000-000000000010",
+            PrivateKey = "private-key",
+            PresharedKey = "preshared-key"
+        });
+
+        var storageProtected = !OperatingSystem.IsWindows() ||
+            (IsProtectedAndDifferent(stored.RawLink, "vless://secret-link") &&
+             IsProtectedAndDifferent(stored.RawConfig, "private config body") &&
+             IsProtectedAndDifferent(stored.Username, "demo-user") &&
+             IsProtectedAndDifferent(stored.Password, "demo-password") &&
+             IsProtectedAndDifferent(stored.UserId, "00000000-0000-0000-0000-000000000010") &&
+             IsProtectedAndDifferent(stored.PrivateKey, "private-key") &&
+             IsProtectedAndDifferent(stored.PresharedKey, "preshared-key"));
+
+        Console.WriteLine(storageProtected
+            ? "PASS profile secret storage"
+            : "FAIL profile secret storage: sensitive fields are not protected");
+
+        return dpapi.Passed && storageProtected;
+    }
+
+    private static bool IsProtectedAndDifferent(string value, string plainText) =>
+        value.StartsWith("dpapi:", StringComparison.Ordinal) &&
+        !string.Equals(value, plainText, StringComparison.Ordinal);
+
     private sealed record ImportCase(
         string Name,
         string Input,
@@ -119,3 +162,4 @@ internal static class ImportSelfTest
         string? FileName = null,
         bool ExpectError = false);
 }
+

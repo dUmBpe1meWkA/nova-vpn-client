@@ -1,6 +1,7 @@
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Controls.ApplicationLifetimes;
+using Avalonia.Input;
 using Avalonia.Platform.Storage;
 using MyVpn.Core.Abstractions;
 using MyVpn.App.ViewModels;
@@ -47,10 +48,11 @@ public partial class MainWindow : Window
         var engine = new XrayProcessConnectionEngine(configBuilder, systemProxy, toolsService, () => viewModel?.RuntimeSettings ?? new MyVpn.Core.Models.AppSettings(), log);
         var serverGeoLocation = new LocalServerGeoLocationService();
 
-        ViewModel = viewModel = new MainWindowViewModel(importService, repository, settingsRepository, engine, serverGeoLocation, toolsService, bundledRuntimeInstaller, reachabilityService, configBuilder, log, PickConnectionFileAsync, PickRuntimeToolAsync);
+        ViewModel = viewModel = new MainWindowViewModel(importService, repository, settingsRepository, engine, serverGeoLocation, toolsService, systemProxy, bundledRuntimeInstaller, reachabilityService, configBuilder, log, PickConnectionFileAsync, PickRuntimeToolAsync);
         DataContext = ViewModel;
 
         Closing += OnClosing;
+        KeyDown += OnKeyDown;
         PropertyChanged += OnWindowPropertyChanged;
     }
 
@@ -141,6 +143,14 @@ public partial class MainWindow : Window
         Close();
     }
 
+    private void OnKeyDown(object? sender, KeyEventArgs e)
+    {
+        if (e.Key != Key.Escape)
+            return;
+
+        e.Handled = ViewModel.HandleEscapeNavigation();
+    }
+
     private void OnClosing(object? sender, WindowClosingEventArgs e)
     {
         if (_allowClose || !_hideToTrayEnabled)
@@ -161,3 +171,6 @@ public partial class MainWindow : Window
     }
 
 }
+
+
+

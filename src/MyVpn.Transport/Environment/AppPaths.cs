@@ -1,20 +1,24 @@
 using System;
 using System.IO;
+using System.Threading;
 
 namespace MyVpn.Transport.Environment;
 
 public static class AppPaths
 {
+    private static readonly AsyncLocal<string?> UserBaseOverride = new();
+
     public static string InstallBase => AppContext.BaseDirectory;
 
-    public static string UserBase =>
+    public static string UserBase => UserBaseOverride.Value ??
         Path.Combine(
             System.Environment.GetFolderPath(System.Environment.SpecialFolder.LocalApplicationData),
             "MyVpnClient");
 
     public static string VendorDir => Path.Combine(UserBase, "vendor");
-    public static string NovaToolsBase =>
-        Path.Combine(
+    public static string NovaToolsBase => UserBaseOverride.Value is { } userBase
+        ? Path.Combine(userBase, "nova-tools")
+        : Path.Combine(
             System.Environment.GetFolderPath(System.Environment.SpecialFolder.ApplicationData),
             "NovaVPN",
             "tools");
@@ -38,6 +42,13 @@ public static class AppPaths
     public static string SettingsPath => Path.Combine(DataDir, "settings.json");
     public static string ServerGeoLocationsPath => Path.Combine(DataDir, "server-geolocation.json");
 
+    public static IDisposable UseUserBaseForCurrentAsyncFlow(string userBase)
+    {
+        var previous = UserBaseOverride.Value;
+        UserBaseOverride.Value = userBase;
+        return new UserBaseScope(previous);
+    }
+
     public static void EnsureCreated()
     {
         Directory.CreateDirectory(UserBase);
@@ -51,5 +62,19 @@ public static class AppPaths
         Directory.CreateDirectory(LogsDir);
         Directory.CreateDirectory(StateDir);
         Directory.CreateDirectory(ProfilesDir);
+    }
+
+    private sealed class UserBaseScope(string? previous) : IDisposable
+    {
+        private bool _disposed;
+
+        public void Dispose()
+        {
+            if (_disposed)
+                return;
+
+            UserBaseOverride.Value = previous;
+            _disposed = true;
+        }
     }
 }

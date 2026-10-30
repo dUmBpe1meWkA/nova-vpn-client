@@ -41,3 +41,6 @@ src/MyVpn.App/Tools/
 *secret*
 
 src/MyVpn.App/Assets/Embedded/xray.zip
+
+# Source file, not a stored secret
+!**/ProfileSecretProtector.cs

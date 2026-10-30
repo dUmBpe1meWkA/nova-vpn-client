@@ -4,12 +4,18 @@ Param(
 
 $ErrorActionPreference = "Stop"
 $root = $PSScriptRoot
-$project = Join-Path $root "src\MyVpn.App\MyVpn.App.csproj"
+$appProject = Join-Path $root "src\MyVpn.App\MyVpn.App.csproj"
+$diagnosticsProject = Join-Path $root "src\MyVpn.Diagnostics\MyVpn.Diagnostics.csproj"
 $output = Join-Path $root "publish\$Runtime"
+$diagnosticsOutput = Join-Path $output "diagnostics"
 
-Write-Host "Publishing $project -> $output" -ForegroundColor Cyan
+Write-Host "Publishing $appProject -> $output" -ForegroundColor Cyan
+dotnet publish $appProject -c Release -r $Runtime --self-contained true -p:PublishSingleFile=true -o $output
 
-dotnet publish $project -c Release -r $Runtime --self-contained true -p:PublishSingleFile=true -o $output
+Write-Host "Publishing $diagnosticsProject -> $diagnosticsOutput" -ForegroundColor Cyan
+dotnet publish $diagnosticsProject -c Release -r $Runtime --self-contained true -p:PublishSingleFile=true -o $diagnosticsOutput
 
 Write-Host "Done." -ForegroundColor Green
-Write-Host "On first launch the app will unpack embedded xray.zip into %LocalAppData%\MyVpnClient\vendor\xray" -ForegroundColor Yellow
+Write-Host "App: $output\MyVpnClient.exe" -ForegroundColor Green
+Write-Host "Diagnostics: $diagnosticsOutput\MyVpn.Diagnostics.exe --self-test" -ForegroundColor Green
+Write-Host "On first launch the app will prepare runtime tools under %AppData%\NovaVPN\tools and data under %LocalAppData%\MyVpnClient" -ForegroundColor Yellow

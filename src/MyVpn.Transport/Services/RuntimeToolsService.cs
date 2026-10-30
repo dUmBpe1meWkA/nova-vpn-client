@@ -76,11 +76,14 @@ public sealed class RuntimeToolsService : ICoreToolsService
         CancellationToken cancellationToken)
     {
         var resolved = ResolvePath(configuredPath, expectedFileName, candidates);
+        var source = RuntimeToolSourceClassifier.Classify(resolved.Path, resolved.Source);
         var status = new RuntimeToolStatus
         {
             ToolName = name,
             Path = resolved.Path,
-            IsFound = resolved.Exists
+            IsFound = resolved.Exists,
+            SourceLabel = source.Label,
+            IsTrustedSource = source.IsTrusted
         };
 
         if (!resolved.Exists)
@@ -116,13 +119,13 @@ public sealed class RuntimeToolsService : ICoreToolsService
             var startInfo = new ProcessStartInfo
             {
                 FileName = executablePath,
-                Arguments = argument,
                 WorkingDirectory = Path.GetDirectoryName(executablePath)!,
                 UseShellExecute = false,
                 RedirectStandardOutput = true,
                 RedirectStandardError = true,
                 CreateNoWindow = true
             };
+            startInfo.ArgumentList.Add(argument);
 
             using var process = Process.Start(startInfo);
             if (process is null)
@@ -144,26 +147,27 @@ public sealed class RuntimeToolsService : ICoreToolsService
         }
     }
 
-    private static (string Path, bool Exists) ResolvePath(string configuredPath, string expectedFileName, IEnumerable<string> candidates)
+    private static (string Path, bool Exists, string Source) ResolvePath(string configuredPath, string expectedFileName, IEnumerable<string> candidates)
     {
         if (!string.IsNullOrWhiteSpace(configuredPath))
         {
             var normalized = System.Environment.ExpandEnvironmentVariables(configuredPath.Trim());
-            return (normalized, File.Exists(normalized));
+            return (normalized, File.Exists(normalized), "Custom");
         }
 
         foreach (var candidate in candidates)
         {
             if (!string.IsNullOrWhiteSpace(candidate) && File.Exists(candidate))
-                return (candidate, true);
+                return (candidate, true, "Candidate");
         }
 
         var fromPath = FindOnPath(expectedFileName);
         if (!string.IsNullOrWhiteSpace(fromPath))
-            return (fromPath, true);
+            return (fromPath, true, "PATH");
 
-        return (candidates.FirstOrDefault() ?? expectedFileName, false);
+        return (candidates.FirstOrDefault() ?? expectedFileName, false, "Missing");
     }
+
 
     private static string NormalizeSelectedPath(string path) =>
         string.IsNullOrWhiteSpace(path) ? string.Empty : Path.GetFullPath(path.Trim());
@@ -260,3 +264,9 @@ public sealed class RuntimeToolsService : ICoreToolsService
         }
     }
 }
+
+
+
+
+
+

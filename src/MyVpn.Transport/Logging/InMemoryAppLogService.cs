@@ -20,7 +20,8 @@ public sealed class InMemoryAppLogService : IAppLogService
 
     public void Write(string category, string message)
     {
-        var line = $"[{DateTime.Now:HH:mm:ss}] [{category}] {message}";
+        var safeMessage = SensitiveLogRedactor.Redact(message);
+        var line = $"[{DateTime.Now:HH:mm:ss}] [{category}] {safeMessage}";
         lock (_sync)
         {
             _messages.Add(line);
@@ -51,3 +52,4 @@ public sealed class InMemoryAppLogService : IAppLogService
         MessageLogged?.Invoke(this, string.Empty);
     }
 }
+
