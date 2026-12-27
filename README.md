@@ -6,7 +6,7 @@ Windows desktop VPN client prototype built with Avalonia and .NET.
 
 The application focuses on importing proxy/VPN links, managing local profiles, starting an Xray-based local connection runtime, and keeping runtime data outside the installation directory.
 
-Portfolio: [lu3x.duckdns.org](https://lu3x.duckdns.org/)
+Portfolio: [portfolio.lu3x.space](https://portfolio.lu3x.space/)
 
 ## Features
 
